@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JNV Dholpur — Live Monitor</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;font-size:14px}
+
+/* ── Header ── */
+.header{background:linear-gradient(135deg,#0a1628,#1a3a6e);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.header-left h1{font-size:14px;font-weight:800;color:#fff}
+.header-left .sub{font-size:11px;color:#93c5fd;margin-top:2px}
+.clock{font-size:22px;font-weight:800;color:#fde68a;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.date-str{font-size:11px;color:#93c5fd;text-align:right;margin-top:2px}
+
+/* ── Period Nav Bar ── */
+.period-nav{background:#1e293b;padding:8px 12px;display:flex;align-items:center;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-bottom:1px solid #334155}
+.period-nav::-webkit-scrollbar{height:3px}
+.period-nav::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}
+.p-chip{padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;border:2px solid transparent;transition:all .2s;background:#0f172a;color:#94a3b8}
+.p-chip.past{background:#1e293b;color:#64748b;border-color:#334155}
+.p-chip.current{background:#1e3a6e;color:#fff;border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.25)}
+.p-chip.next{background:#14532d;color:#86efac;border-color:#22c55e}
+.p-chip.future{background:#1e293b;color:#94a3b8}
+.p-chip.selected{border-color:#f59e0b!important;color:#fde68a!important}
+
+/* ── Sync bar ── */
+.sync-bar{background:#1e293b;padding:6px 14px;font-size:11px;color:#64748b;display:flex;align-items:center;justify-content:space-between}
+.sync-left{display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:#22c55e;animation:pulse 1.5s infinite}
+.dot.red{background:#ef4444;animation:none}
+.dot.yellow{background:#f59e0b;animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ── Main grid ── */
+.wrap{padding:10px}
+.section-title{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.8px;margin:10px 0 6px}
+
+/* ── Period info banner ── */
+.period-banner{border-radius:10px;padding:12px 16px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.period-banner.current-p{background:linear-gradient(135deg,#1e3a6e,#1d4ed8)}
+.period-banner.past-p{background:#1e293b}
+.period-banner.future-p{background:#1e293b}
+.p-label{font-size:20px;font-weight:800;color:#fff}
+.p-time{font-size:12px;color:#93c5fd;margin-top:2px}
+.p-status{font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px}
+.p-status.live{background:#22c55e;color:#000}
+.p-status.done{background:#475569;color:#fff}
+.p-status.upcoming{background:#f59e0b;color:#000}
+
+/* ── Class cards grid ── */
+.class-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.class-card{background:#1e293b;border-radius:9px;padding:10px 12px;border:1px solid #334155;transition:border-color .2s}
+.class-card.has-teacher{border-color:#1d4ed8}
+.class-card.empty{border-color:#334155;opacity:.6}
+.class-name{font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.teacher-in-class{font-size:12px;font-weight:700;color:#e2e8f0;line-height:1.3}
+.teacher-desig{font-size:10px;color:#64748b;margin-top:1px}
+.sub-badge{display:inline-block;background:#1e3a6e;color:#93c5fd;border-radius:3px;padding:1px 5px;font-size:9px;font-weight:700;margin-top:3px}
+.own-badge{display:inline-block;background:#14532d;color:#86efac;border-radius:3px;padding:1px 5px;font-size:9px;font-weight:700;margin-top:3px}
+.free-slot{color:#475569;font-size:11px;font-style:italic}
+
+/* ── Absent & Free teachers ── */
+.teacher-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.t-pill{padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600}
+.t-pill.absent{background:#450a0a;color:#fca5a5;border:1px solid #7f1d1d}
+.t-pill.free{background:#052e16;color:#86efac;border:1px solid #14532d}
+.t-pill.duty{background:#1e3a6e;color:#93c5fd;border:1px solid #1d4ed8}
+
+/* ── Period nav prev/next ── */
+.nav-row{display:flex;gap:8px;margin-bottom:10px}
+.nav-btn{flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-size:12px;font-weight:600;cursor:pointer;text-align:center}
+.nav-btn:active{background:#334155}
+.nav-btn.active{border-color:#3b82f6;color:#93c5fd}
+
+/* ── No data ── */
+.no-data{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:30px;text-align:center;color:#64748b;font-size:13px;line-height:1.8}
+
+/* ── Refresh FAB ── */
+.fab{position:fixed;bottom:16px;right:16px;width:48px;height:48px;border-radius:50%;background:#1d4ed8;color:#fff;border:none;font-size:20px;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:99}
+
+@media(max-width:400px){
+  .class-grid{grid-template-columns:repeat(2,1fr)}
+  .clock{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>🏫 JNV Dholpur — Live Monitor</h1>
+    <div class="sub" id="arrangementDate">Loading...</div>
+  </div>
+  <div style="text-align:right">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date-str" id="todayDate"></div>
+  </div>
+</div>
+
+<div class="period-nav" id="periodNav">
+  <!-- Period chips injected here -->
+</div>
+
+<div class="sync-bar">
+  <div class="sync-left">
+    <div class="dot" id="statusDot"></div>
+    <span id="syncText">Loading...</span>
+  </div>
+  <button onclick="loadData()" style="border:none;background:none;color:#3b82f6;font-size:11px;font-weight:600;cursor:pointer">🔄 Refresh</button>
+</div>
+
+<div class="wrap" id="main">
+  <div class="no-data">⏳ Arrangement load ho rahi hai...</div>
+</div>
+
+<button class="fab" onclick="loadData()">🔄</button>
+
+<script>
+// ── Config ────────────────────────────────────────────
+var GH_OWNER  = 'bhawanisingh525-blip';
+var GH_REPO   = 'jnv-timetable';
+var GH_FILE   = 'duty_sync.json';
+
+var PERIOD_TIMES = [
+  {label:'P1', start:'08:00', end:'08:45'},
+  {label:'P2', start:'08:45', end:'09:30'},
+  {label:'P3', start:'09:30', end:'10:15'},
+  {label:'Break', start:'10:15', end:'10:30', isBreak:true},
+  {label:'P4', start:'10:30', end:'11:15'},
+  {label:'P5', start:'11:15', end:'12:00'},
+  {label:'P6', start:'12:00', end:'12:45'},
+  {label:'Lunch', start:'12:45', end:'13:30', isBreak:true},
+  {label:'P7', start:'13:30', end:'14:15'},
+  {label:'P8', start:'14:15', end:'15:00'}
+];
+
+// Only actual periods (non-break), 1-indexed
+var PERIODS = PERIOD_TIMES.filter(function(p){ return !p.isBreak; });
+
+var currentData   = null;
+var selectedPeriod = null; // 1-based index into PERIODS
+
+// ── Clock ─────────────────────────────────────────────
+function updateClock(){
+  var now = new Date();
+  var hh  = String(now.getHours()).padStart(2,'0');
+  var mm  = String(now.getMinutes()).padStart(2,'0');
+  var ss  = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = hh+':'+mm+':'+ss;
+  document.getElementById('todayDate').textContent =
+    now.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Time helpers ─────────────────────────────────────
+function timeToMin(t){ var p=t.split(':'); return parseInt(p[0])*60+parseInt(p[1]); }
+
+function getCurrentPeriodIndex(){
+  var now   = new Date();
+  var nowMin = now.getHours()*60 + now.getMinutes();
+  for(var i=0;i<PERIODS.length;i++){
+    var s = timeToMin(PERIODS[i].start);
+    var e = timeToMin(PERIODS[i].end);
+    if(nowMin >= s && nowMin < e) return i; // 0-based
+  }
+  // Before school
+  if(nowMin < timeToMin(PERIODS[0].start)) return 0;
+  // After school
+  return PERIODS.length-1;
+}
+
+function getPeriodStatus(idx){ // 0-based
+  var now    = new Date();
+  var nowMin = now.getHours()*60 + now.getMinutes();
+  var s = timeToMin(PERIODS[idx].start);
+  var e = timeToMin(PERIODS[idx].end);
+  if(nowMin >= s && nowMin < e) return 'current';
+  if(nowMin >= e) return 'past';
+  return 'future';
+}
+
+// ── Render period nav ────────────────────────────────
+function renderPeriodNav(){
+  var nav = document.getElementById('periodNav');
+  var curIdx = getCurrentPeriodIndex();
+  var html = '';
+  PERIODS.forEach(function(p, i){
+    var status = getPeriodStatus(i);
+    var isNext = (status==='future' && i===curIdx+1) || (status==='future' && curIdx===PERIODS.length-1 && i===curIdx);
+    var cls = status==='current'?'current':isNext?'next':status==='past'?'past':'future';
+    if(selectedPeriod !== null && selectedPeriod === i) cls += ' selected';
+    html += '<div class="p-chip '+cls+'" onclick="selectPeriod('+i+')">'+p.label+'<br><span style="font-size:9px;font-weight:400">'+p.start+'</span></div>';
+  });
+  nav.innerHTML = html;
+}
+
+function selectPeriod(idx){
+  selectedPeriod = idx;
+  renderPeriodNav();
+  renderMain();
+}
+
+// ── Load data ─────────────────────────────────────────
+function loadData(){
+  document.getElementById('syncText').textContent = 'Refresh...';
+  var url = 'https://raw.githubusercontent.com/'+GH_OWNER+'/'+GH_REPO+'/main/'+GH_FILE+'?t='+Date.now();
+  fetch(url)
+  .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function(data){
+    currentData = data;
+    document.getElementById('statusDot').className = 'dot';
+    document.getElementById('syncText').textContent = 'Last sync: '+(data.syncedAt||'—');
+    if(data.dateStr) document.getElementById('arrangementDate').textContent = data.dateStr+' — '+( data.dayName||'');
+    // Auto-select current period
+    if(selectedPeriod === null) selectedPeriod = getCurrentPeriodIndex();
+    renderPeriodNav();
+    renderMain();
+  })
+  .catch(function(e){
+    document.getElementById('statusDot').className = 'dot red';
+    document.getElementById('syncText').textContent = '❌ Data load nahi hua';
+    document.getElementById('main').innerHTML =
+      '<div class="no-data">⚠️ Arrangement abhi sync nahi hui.<br><br>PC pe duty generate karke <strong>☁️ Cloud Sync</strong> dabao.</div>';
+  });
+}
+
+// ── Main render ───────────────────────────────────────
+function renderMain(){
+  if(!currentData || !currentData.duties){
+    document.getElementById('main').innerHTML =
+      '<div class="no-data">📋 PC pe duty arrangement generate karo aur ☁️ Cloud Sync dabao.</div>';
+    return;
+  }
+
+  var duties  = currentData.duties || [];
+  var pidx    = selectedPeriod !== null ? selectedPeriod : getCurrentPeriodIndex();
+  var period  = PERIODS[pidx];
+  var pNum    = pidx+1; // 1-based period number matching duties array
+  var status  = getPeriodStatus(pidx);
+
+  var html = '';
+
+  // ── Period banner ──
+  var statusLabel = status==='current'
+    ? '<span class="p-status live">🔴 LIVE</span>'
+    : status==='past'
+    ? '<span class="p-status done">✔ Done</span>'
+    : '<span class="p-status upcoming">⏳ Upcoming</span>';
+
+  html += '<div class="period-banner '+(status==='current'?'current-p':status==='past'?'past-p':'future-p')+'">';
+  html += '<div><div class="p-label">'+period.label+'</div><div class="p-time">'+period.start+' – '+period.end+'</div></div>';
+  html += statusLabel;
+  html += '</div>';
+
+  // ── Prev / Next nav ──
+  html += '<div class="nav-row">';
+  if(pidx > 0){
+    html += '<button class="nav-btn active" onclick="selectPeriod('+(pidx-1)+')">⏮ '+PERIODS[pidx-1].label+'</button>';
+  } else {
+    html += '<div></div>';
+  }
+  if(pidx < PERIODS.length-1){
+    html += '<button class="nav-btn active" onclick="selectPeriod('+(pidx+1)+')">'+PERIODS[pidx+1].label+' ⏭</button>';
+  }
+  html += '</div>';
+
+  // ── Filter duties for this period ──
+  var periodDuties = duties.filter(function(d){ return d.period === pNum; });
+
+  // Map: className → {teacher, desig, isSubstitute, absentOf}
+  var classMap = {};
+  periodDuties.forEach(function(d){
+    if(d.className){
+      classMap[d.className] = {
+        teacher   : d.assignedTo,
+        desig     : d.assignedDesig||'',
+        isSub     : true,
+        absentOf  : d.absent||''
+      };
+    }
+  });
+
+  // Also show own-class teachers from timetable data (if available in sync)
+  var ownDuties = (currentData.ownDuties||[]).filter(function(d){ return d.period === pNum; });
+  ownDuties.forEach(function(d){
+    if(d.className && !classMap[d.className]){
+      classMap[d.className] = {
+        teacher : d.teacher,
+        desig   : d.desig||'',
+        isSub   : false,
+        absentOf: ''
+      };
+    }
+  });
+
+  // ── Absent teachers ──
+  var absentNames = currentData.absentNames||[];
+
+  // ── Teachers with duty this period ──
+  var dutyTeachers = periodDuties.map(function(d){ return d.assignedTo; }).filter(Boolean);
+
+  // ── Class grid ──
+  var classes = Object.keys(classMap).sort();
+
+  html += '<div class="section-title">📍 Is Period Mein — Class Wise</div>';
+
+  if(classes.length === 0){
+    html += '<div style="color:#475569;font-size:12px;margin-bottom:10px;padding:10px;background:#1e293b;border-radius:8px">Is period mein koi substitute duty nahi hai.</div>';
+  } else {
+    html += '<div class="class-grid">';
+    classes.forEach(function(cls){
+      var info = classMap[cls];
+      html += '<div class="class-card has-teacher">';
+      html += '<div class="class-name">'+htmlEsc(cls)+'</div>';
+      html += '<div class="teacher-in-class">'+htmlEsc(info.teacher)+'</div>';
+      html += '<div class="teacher-desig">'+htmlEsc(info.desig)+'</div>';
+      if(info.isSub){
+        html += '<div class="sub-badge">SUB — '+htmlEsc(info.absentOf)+'</div>';
+      } else {
+        html += '<div class="own-badge">Regular</div>';
+      }
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+
+  // ── Absent teachers ──
+  html += '<div class="section-title">🔴 Absent Teachers</div>';
+  html += '<div class="teacher-list">';
+  if(absentNames.length === 0){
+    html += '<span style="color:#475569;font-size:12px">Koi absent nahi</span>';
+  } else {
+    absentNames.forEach(function(n){
+      html += '<div class="t-pill absent">'+htmlEsc(n)+'</div>';
+    });
+  }
+  html += '</div>';
+
+  // ── Duty teachers this period ──
+  if(dutyTeachers.length > 0){
+    html += '<div class="section-title">🔵 Is Period Mein Duty Pe</div>';
+    html += '<div class="teacher-list">';
+    dutyTeachers.forEach(function(n){
+      html += '<div class="t-pill duty">'+htmlEsc(n)+'</div>';
+    });
+    html += '</div>';
+  }
+
+  // ── Previous period summary ──
+  if(pidx > 0){
+    var prevPNum = pidx; // pidx is 0-based, so previous is pidx (1-based)
+    var prevDuties = duties.filter(function(d){ return d.period === prevPNum; });
+    if(prevDuties.length > 0){
+      html += '<div class="section-title">⏮ Pichle Period ('+PERIODS[pidx-1].label+') Mein Tha</div>';
+      html += '<div class="teacher-list">';
+      prevDuties.forEach(function(d){
+        if(d.assignedTo) html += '<div class="t-pill duty" style="background:#1e293b;color:#94a3b8;border-color:#334155">'+htmlEsc(d.assignedTo)+' → '+htmlEsc(d.className||'')+'</div>';
+      });
+      html += '</div>';
+    }
+  }
+
+  // ── Next period summary ──
+  if(pidx < PERIODS.length-1){
+    var nextPNum = pidx+2; // next 1-based period
+    var nextDuties = duties.filter(function(d){ return d.period === nextPNum; });
+    if(nextDuties.length > 0){
+      html += '<div class="section-title">⏭ Agle Period ('+PERIODS[pidx+1].label+') Mein Jaayega</div>';
+      html += '<div class="teacher-list">';
+      nextDuties.forEach(function(d){
+        if(d.assignedTo) html += '<div class="t-pill" style="background:#052e16;color:#86efac;border:1px solid #14532d">'+htmlEsc(d.assignedTo)+' → '+htmlEsc(d.className||'')+'</div>';
+      });
+      html += '</div>';
+    }
+  }
+
+  document.getElementById('main').innerHTML = html;
+}
+
+function htmlEsc(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Auto refresh every 60s, re-render every 30s (for period change) ──
+loadData();
+setInterval(loadData, 60000);
+setInterval(function(){
+  renderPeriodNav();
+  if(selectedPeriod === null || selectedPeriod === getCurrentPeriodIndex()){
+    selectedPeriod = getCurrentPeriodIndex();
+    renderMain();
+  } else {
+    renderPeriodNav();
+  }
+}, 30000);
+</script>
+</body>
+</html>
