@@ -1,0 +1,53 @@
+{
+  "dateStr": "09 Dec 2026",
+  "dayName": "Wednesday",
+  "absentCount": 1,
+  "absentNames": [
+    "Mrs. GEETA RATHORE"
+  ],
+  "duties": [
+    {
+      "period": 1,
+      "className": "VIIB",
+      "assignedTo": "Counsellor (Male)",
+      "assignedDesig": "Counsellor",
+      "absent": "Mrs. GEETA RATHORE"
+    },
+    {
+      "period": 2,
+      "className": "VIA",
+      "assignedTo": "Counsellor (Male)",
+      "assignedDesig": "Counsellor",
+      "absent": "Mrs. GEETA RATHORE"
+    },
+    {
+      "period": 3,
+      "className": "VIB",
+      "assignedTo": "Counsellor (Male)",
+      "assignedDesig": "Counsellor",
+      "absent": "Mrs. GEETA RATHORE"
+    },
+    {
+      "period": 5,
+      "className": "VIIIB",
+      "assignedTo": "Counsellor (Male)",
+      "assignedDesig": "Counsellor",
+      "absent": "Mrs. GEETA RATHORE"
+    },
+    {
+      "period": 6,
+      "className": "VIIIA",
+      "assignedTo": "Counsellor (Male)",
+      "assignedDesig": "Counsellor",
+      "absent": "Mrs. GEETA RATHORE"
+    },
+    {
+      "period": 7,
+      "className": "VIIA",
+      "assignedTo": "TGT SPECIAL EDUCATOR",
+      "assignedDesig": "SPECIAL EDUCATOR",
+      "absent": "Mrs. GEETA RATHORE"
+    }
+  ],
+  "syncedAt": "9/12/2026, 6:29:50 pm"
+}
